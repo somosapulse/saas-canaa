@@ -38,7 +38,7 @@ try {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     );
     foreach ($contratos as $c) {
-        garantir_parcelas($pdo, (int) $c['id'], $competencia, (int) $c['dia_vencimento'], $c['valor_mensal']);
+        garantir_parcelas($pdo, (int) $c['id'], $competencia, (int) $c['dia_vencimento'], $c['valor_mensal'], $parcelas);
         $codigo = gerar_codigo($pdo, 'carnes', 'CAR-2026', 4, 1001);
         $ins->execute([
             $codigo, $c['id'], $c['cliente_nome'], $competencia . '-01',

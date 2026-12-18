@@ -53,8 +53,8 @@ if ($method === 'POST') {
 
     $pdo->beginTransaction();
     try {
-        // Primeiro carnê do contrato: é aqui que as 12 parcelas passam a existir.
-        garantir_parcelas($pdo, (int) $contratoRow['id'], $competencia, (int) $contratoRow['dia_vencimento'], $contratoRow['valor_mensal']);
+        // As parcelas do período do carnê passam a existir aqui.
+        garantir_parcelas($pdo, (int) $contratoRow['id'], $competencia, (int) $contratoRow['dia_vencimento'], $contratoRow['valor_mensal'], $parcelas);
         $codigo = gerar_codigo($pdo, 'carnes', 'CAR-2026', 4, 1001);
         $pdo->prepare(
             'INSERT INTO carnes (codigo, contrato_id, cliente_nome, competencia_inicial, parcelas,

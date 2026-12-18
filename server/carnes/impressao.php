@@ -25,21 +25,22 @@ $stmt->execute([$id !== '' ? $id : $lote]);
 $carnes = $stmt->fetchAll();
 if (!$carnes) json_error('Carnê não encontrado.', 404);
 
-// Parcelas do carnê: as `parcelas` primeiras do contrato a partir da competência inicial.
+// Parcelas do carnê: uma por mês do período (competência inicial + `parcelas` meses).
 $parcelasStmt = $pdo->prepare(
-    'SELECT id, numero, vencimento, status, pago_em FROM contrato_parcelas
-     WHERE contrato_id = ? AND competencia >= ? ORDER BY numero LIMIT ?'
+    'SELECT MIN(id) AS id, competencia, MIN(vencimento) AS vencimento, MAX(status) AS status, MAX(pago_em) AS pago_em
+     FROM contrato_parcelas
+     WHERE contrato_id = ? AND competencia >= ? AND competencia < DATE_ADD(?, INTERVAL ? MONTH)
+     GROUP BY competencia ORDER BY competencia'
 );
-$totalStmt = $pdo->prepare('SELECT COUNT(*) FROM contrato_parcelas WHERE contrato_id = ?');
 
 $out = [];
 foreach ($carnes as $c) {
     $parcelasStmt->bindValue(1, $c['contrato_id'], PDO::PARAM_INT);
     $parcelasStmt->bindValue(2, $c['competencia_inicial']);
-    $parcelasStmt->bindValue(3, (int) $c['parcelas'], PDO::PARAM_INT);
+    $parcelasStmt->bindValue(3, $c['competencia_inicial']);
+    $parcelasStmt->bindValue(4, (int) $c['parcelas'], PDO::PARAM_INT);
     $parcelasStmt->execute();
-    $totalStmt->execute([$c['contrato_id']]);
-    $total = (int) $totalStmt->fetchColumn();
+    $rowsParcelas = $parcelasStmt->fetchAll();
 
     $out[] = [
         'id' => $c['codigo'],
@@ -51,14 +52,14 @@ foreach ($carnes as $c) {
         'plano' => $c['plano_nome'],
         'ano' => (int) substr($c['competencia_inicial'], 0, 4),
         'valor' => (float) $c['valor_parcela'],
-        'totalParcelas' => min($total, (int) $c['parcelas']),
-        'parcelas' => array_map(fn ($p) => [
-            'numero' => (int) $p['numero'],
+        'totalParcelas' => (int) $c['parcelas'],
+        'parcelas' => array_map(fn ($p, $i) => [
+            'numero' => $i + 1,
             // Número único da parcela: é o que o código de barras codifica.
             'codigo' => str_pad((string) $p['id'], 8, '0', STR_PAD_LEFT),
             'vencimento' => $p['vencimento'],
             'pagoEm' => $p['status'] === 'Pago' ? $p['pago_em'] : null,
-        ], $parcelasStmt->fetchAll()),
+        ], $rowsParcelas, array_keys($rowsParcelas)),
     ];
 }
 
