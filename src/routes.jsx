@@ -32,7 +32,7 @@ export const NAV = [
     label: 'Operação',
     icon: 'box',
     modules: [
-      { path: '/emprestimos', label: 'Empréstimo de Equipamentos', icon: 'wheelchair', roles: ['admin', 'operacional', 'atendente'] },
+      { path: '/emprestimos', label: 'Empréstimos', icon: 'wheelchair', roles: ['admin', 'operacional', 'atendente'] },
       { path: '/equipamentos', label: 'Vendas', icon: 'box', roles: ['admin', 'operacional', 'atendente', 'financeiro'] },
       { path: '/cadastros', label: 'Cadastros', icon: 'database', roles: ['admin', 'operacional'] },
       { path: '/servicos', label: 'Serviços', icon: 'sparkle', roles: ['admin', 'operacional', 'atendente'] },

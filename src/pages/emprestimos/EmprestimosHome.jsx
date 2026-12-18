@@ -115,8 +115,8 @@ export default function EmprestimosHome() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Início', to: '/' }, { label: 'Empréstimo de Equipamentos' }]}
-        title="Empréstimo de Equipamentos"
+        crumbs={[{ label: 'Início', to: '/' }, { label: 'Empréstimos' }]}
+        title="Empréstimos"
         subtitle="Controle de saída, devolução e disponibilidade do inventário — cada unidade é rastreável pelo número de inventário."
         actions={<Button variant="primary" icon="plus" onClick={() => setPassoSaida(1)}>Registrar saída</Button>}
       />
