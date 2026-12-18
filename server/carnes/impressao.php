@@ -56,7 +56,7 @@ foreach ($carnes as $c) {
         'parcelas' => array_map(fn ($p, $i) => [
             'numero' => $i + 1,
             // Número único da parcela: é o que o código de barras codifica.
-            'codigo' => str_pad((string) $p['id'], 8, '0', STR_PAD_LEFT),
+            'codigo' => (string) $p['id'],
             'vencimento' => $p['vencimento'],
             'pagoEm' => $p['status'] === 'Pago' ? $p['pago_em'] : null,
         ], $rowsParcelas, array_keys($rowsParcelas)),

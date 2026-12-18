@@ -1,4 +1,5 @@
-// Codificador Code 128 (subconjunto B) em SVG inline — sem dependências.
+// Codificador Code 128 em SVG inline — sem dependências. Só dígitos: subconjunto C (pares),
+// com troca para B no último dígito se a quantidade for ímpar (igual ao carnê do sistema antigo).
 // Cada padrão: larguras alternadas barra/espaço/barra/espaço/barra/espaço (soma 11 módulos).
 const PATTERNS = [
   '212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213',
@@ -14,12 +15,24 @@ const PATTERNS = [
   '114131', '311141', '411131', '211412', '211214', '211232', '2331112',
 ];
 const START_B = 104;
+const START_C = 105;
+const CODE_B = 100;
 const STOP = 106;
 
-// Valores do conjunto B: ASCII 32..127 -> 0..95.
 export function code128Values(text) {
-  const vals = [START_B];
-  for (const ch of String(text)) {
+  const str = String(text);
+  let vals;
+  if (/^\d{2,}$/.test(str)) {
+    vals = [START_C];
+    for (let i = 0; i + 1 < str.length; i += 2) vals.push(Number(str.slice(i, i + 2)));
+    if (str.length % 2) vals.push(CODE_B, str.charCodeAt(str.length - 1) - 32);
+    const somaC = vals.reduce((s, v, i) => s + v * (i === 0 ? 1 : i), 0);
+    vals.push(somaC % 103, STOP);
+    return vals;
+  }
+  // Valores do conjunto B: ASCII 32..127 -> 0..95.
+  vals = [START_B];
+  for (const ch of str) {
     const code = ch.charCodeAt(0);
     if (code < 32 || code > 127) throw new Error(`Caractere fora do Code 128-B: "${ch}"`);
     vals.push(code - 32);
@@ -40,10 +53,10 @@ export function code128Modules(text) {
   return bits;
 }
 
-// SVG inline (largura/altura em CSS vêm do chamador; viewBox em módulos, com 10 de silêncio).
-export function code128Svg(text, { height = 40 } = {}) {
+// SVG inline. Sem `modulePt`: viewBox em módulos (tamanho vem do CSS do chamador), com 10 de
+// silêncio. Com `modulePt`: tamanho fixo em pt, sem zona de silêncio (layout do carnê).
+export function code128Svg(text, { height = 40, modulePt, heightPt, quiet = modulePt ? 0 : 10 } = {}) {
   const bits = code128Modules(text);
-  const quiet = 10;
   let rects = '';
   for (let i = 0; i < bits.length;) {
     if (!bits[i]) { i += 1; continue; }
@@ -53,7 +66,8 @@ export function code128Svg(text, { height = 40 } = {}) {
     i = j;
   }
   const w = bits.length + quiet * 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${height}" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000">${rects}</svg>`;
+  const size = modulePt ? ` width="${w * modulePt}pt" height="${heightPt}pt"` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg"${size} viewBox="0 0 ${w} ${height}" preserveAspectRatio="none" shape-rendering="crispEdges" fill="#000">${rects}</svg>`;
 }
 
 // Autoverificação: tabela íntegra (soma 11 por símbolo, 13 no stop, sem repetidos) e checksum
@@ -66,6 +80,8 @@ export function code128SelfCheck() {
   const vals = code128Values('PJJ123C');
   assert(vals[vals.length - 2] === 55, 'checksum de "PJJ123C" deveria ser 55');
   assert(code128Modules('PJJ123C').length === (vals.length - 1) * 11 + 13, 'tamanho do código');
+  // Código de barras do carnê de referência (parcela 9855421): Start C, 98 55 42, Code B, "1", checksum 100.
+  assert(code128Values('9855421').join() === '105,98,55,42,100,17,100,106', 'Code C de "9855421"');
   return true;
 }
 
