@@ -734,3 +734,17 @@ button.stat-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2p
   .print-doc .pd-head { flex-wrap: wrap; }
   .print-doc .pd-sign { flex-direction: column; gap: var(--space-5); }
 }
+
+/* Busca com sugestões abaixo do campo (ex.: contrato no Gerador de Carnês). */
+.busca-sugestoes { position: relative; }
+.busca-sugestoes .sugestoes {
+  position: absolute; z-index: 30; left: 0; right: 0; top: 100%; margin: 4px 0 0; padding: 4px; list-style: none;
+  max-height: 260px; overflow-y: auto; background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border, #d6dce6); border-radius: var(--radius-sm, 6px); box-shadow: var(--shadow-lg, 0 8px 24px rgba(0,0,0,.12));
+}
+.busca-sugestoes .sugestoes button {
+  display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 10px;
+  border-radius: var(--radius-sm, 6px); font: inherit; cursor: pointer; color: inherit;
+}
+.busca-sugestoes .sugestoes button:hover, .busca-sugestoes .sugestoes button:focus { background: var(--color-accent-soft, #eef2f8); outline: none; }
+.busca-sugestoes .sugestoes small { color: var(--color-text-muted, #5b6475); }

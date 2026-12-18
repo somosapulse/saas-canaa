@@ -1,4 +1,6 @@
 import { useState } from 'react';
+
+const semAcento = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
 import { PageHeader } from '../../components/index.js';
 import {
   Card, Tabs, DataTable, Badge, Button, Modal, Select, Input, StatCard,
@@ -40,6 +42,15 @@ export default function CarnesHome() {
     setBuscaContrato(texto);
     setContratoId(contratosAtivos.find((c) => rotuloContrato(c) === texto)?.id || '');
   };
+  // Sugestões só depois de digitar: titulares cujo nome começa com o texto (sem diferenciar acento/maiúscula),
+  // ou contratos cujo número contém o texto.
+  const sugestoes = (() => {
+    const q = semAcento(buscaContrato.trim());
+    if (!q || contratoId) return [];
+    return contratosAtivos
+      .filter((c) => semAcento(clienteById(c.clienteId)?.nome || '').startsWith(q) || semAcento(c.id).includes(q))
+      .slice(0, 30);
+  })();
   const [periodo, setPeriodo] = useState(PERIODOS[0].label);
   const [competencia, setCompetencia] = useState(todayISO().slice(0, 7));
   const [salvando, setSalvando] = useState(false);
@@ -119,19 +130,29 @@ export default function CarnesHome() {
       {tab === 'gerar' && (
         <Card title="Gerar carnê individual">
           <div className="field-grid">
+            <div className="busca-sugestoes">
             <Input
               label="Contrato"
-              list="carne-contratos"
               icon="search"
               placeholder="Digite o nome do titular ou o nº do contrato…"
               value={buscaContrato}
               onChange={(e) => escolherContrato(e.target.value)}
               autoComplete="off"
-              hint={buscaContrato && !contratoId ? 'Escolha um contrato da lista.' : undefined}
+              onKeyDown={(e) => { if (e.key === 'Escape') escolherContrato(''); }}
+              hint={buscaContrato && !contratoId && !sugestoes.length ? 'Nenhum titular começa com esse nome.' : undefined}
             />
-            <datalist id="carne-contratos">
-              {contratosAtivos.map((c) => <option key={c.id} value={rotuloContrato(c)} />)}
-            </datalist>
+            {sugestoes.length > 0 && (
+              <ul className="sugestoes" role="listbox" aria-label="Contratos encontrados">
+                {sugestoes.map((c) => (
+                  <li key={c.id}>
+                    <button type="button" role="option" aria-selected="false" onClick={() => escolherContrato(rotuloContrato(c))}>
+                      {clienteById(c.clienteId)?.nome} <small>— {c.id}</small>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            </div>
             <Select label="Período" value={periodo} onChange={(e) => setPeriodo(e.target.value)} options={PERIODOS.map((p) => p.label)} />
             <Input label="Primeira competência" type="month" value={competencia} onChange={(e) => setCompetencia(e.target.value)} />
           </div>
