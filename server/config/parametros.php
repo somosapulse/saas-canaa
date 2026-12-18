@@ -9,7 +9,12 @@ function formatar_parametro(array $p): array {
     return ['chave' => $p['chave'], 'valor' => $p['valor']];
 }
 
+// Lido pelo carnê impresso (linha "Cta Dep"); é o único parâmetro que pode ficar vazio.
+const PARAM_CTA_DEP = 'Conta para depósito (Cta Dep) do carnê';
+
 if ($method === 'GET') {
+    // Bancos já criados não rodam o schema de novo: garante a linha para poder editá-la na tela.
+    $pdo->prepare("INSERT IGNORE INTO parametros (chave, valor) VALUES (?, '')")->execute([PARAM_CTA_DEP]);
     $rows = $pdo->query('SELECT * FROM parametros ORDER BY id')->fetchAll();
     json_response(array_map('formatar_parametro', $rows));
 }
@@ -20,7 +25,7 @@ if ($method === 'PATCH') {
 
     $body = read_json_body();
     $valor = trim($body['valor'] ?? '');
-    if ($valor === '') json_error('Valor é obrigatório.', 400);
+    if ($valor === '' && $chave !== PARAM_CTA_DEP) json_error('Valor é obrigatório.', 400);
 
     $stmt = $pdo->prepare('SELECT id FROM parametros WHERE chave = ?');
     $stmt->execute([$chave]);

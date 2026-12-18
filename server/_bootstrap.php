@@ -124,3 +124,25 @@ function status_parcela_exibido(string $statusGravado, string $vencimento): stri
     }
     return $statusGravado;
 }
+
+// Cria as 12 parcelas mensais de um contrato, a partir de $competenciaInicial ("AAAA-MM"), se o
+// contrato ainda não tiver nenhuma. Parcelas só nascem junto com o carnê (nunca ao contratar).
+// Deve ser chamada dentro da transação de quem gera o carnê.
+function garantir_parcelas(PDO $pdo, int $contratoId, string $competenciaInicial, int $diaVencimento, $valor): void {
+    $existe = $pdo->prepare('SELECT COUNT(*) FROM contrato_parcelas WHERE contrato_id = ?');
+    $existe->execute([$contratoId]);
+    if ((int) $existe->fetchColumn() > 0) return;
+
+    [$ano, $mes] = array_map('intval', explode('-', $competenciaInicial));
+    $ins = $pdo->prepare(
+        'INSERT INTO contrato_parcelas (contrato_id, numero, competencia, vencimento, valor) VALUES (?, ?, ?, ?, ?)'
+    );
+    for ($i = 0; $i < 12; $i++) {
+        $m = $mes + $i;
+        $a = $ano + intdiv($m - 1, 12);
+        $m = (($m - 1) % 12) + 1;
+        $competencia = sprintf('%04d-%02d-01', $a, $m);
+        $dia = min($diaVencimento, (int) date('t', strtotime($competencia)));
+        $ins->execute([$contratoId, $i + 1, $competencia, sprintf('%04d-%02d-%02d', $a, $m, $dia), $valor]);
+    }
+}

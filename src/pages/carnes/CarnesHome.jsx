@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { PageHeader } from '../../components/index.js';
 import {
-  Card, Tabs, DataTable, Badge, Button, Modal, Select, Input, Checkbox, PrintDocument, StatCard,
+  Card, Tabs, DataTable, Badge, Button, Modal, Select, Input, StatCard,
 } from '../../components/index.js';
 import { useToast } from '../../context/ToastContext.jsx';
-import { apiFetch, useCarnesCacheState, useClientesCache, useContratosCache, usePlanosCache } from '../../lib/api.js';
-import { money, dateTime, number } from '../../lib/format.js';
+import { apiFetch, useCarnesCacheState, useClientesCache, useContratosCacheState, usePlanosCache } from '../../lib/api.js';
+import { money, dateTime, number, todayISO } from '../../lib/format.js';
+import { abrirJanelaCarne, imprimirCarnes } from '../../lib/carnePrint.js';
 
 const TABS = [
   { id: 'gerar', label: 'Gerar carnê' },
@@ -21,11 +22,10 @@ const PERIODOS = [
 export default function CarnesHome() {
   const { toast } = useToast();
   const [tab, setTab] = useState('gerar');
-  const [preview, setPreview] = useState(null);
   const [lote, setLote] = useState(false);
   const clientes = useClientesCache();
   const clienteById = (id) => clientes.find((c) => c.id === id);
-  const contratos = useContratosCache();
+  const { rows: contratos, reload: reloadContratos } = useContratosCacheState();
   const planos = usePlanosCache();
   const { rows: carnes, reload: reloadCarnes } = useCarnesCacheState();
 
@@ -34,24 +34,32 @@ export default function CarnesHome() {
 
   const [contratoId, setContratoId] = useState('');
   const [periodo, setPeriodo] = useState(PERIODOS[0].label);
-  const [competencia, setCompetencia] = useState('2026-09');
+  const [competencia, setCompetencia] = useState(todayISO().slice(0, 7));
   const [salvando, setSalvando] = useState(false);
 
   const parcelasSelecionadas = PERIODOS.find((p) => p.label === periodo)?.parcelas || 12;
   const pronto = Boolean(contratoId && competencia);
 
+  const reimprimir = (r) => {
+    imprimirCarnes(abrirJanelaCarne(), `id=${encodeURIComponent(r.id)}`).catch((err) => toast(err.message, { kind: 'danger' }));
+  };
+
   const gerarCarne = async () => {
     if (!pronto || salvando) return;
+    const win = abrirJanelaCarne();
     setSalvando(true);
     try {
       const { id } = await apiFetch('/carnes/index.php', {
         method: 'POST',
         body: { contratoId, competenciaInicial: competencia, parcelas: parcelasSelecionadas },
       });
-      toast(`Carnê ${id} gerado. Registro adicionado ao histórico do cliente.`);
+      toast(`Carnê ${id} gerado.`);
       reloadCarnes();
+      reloadContratos();
       setContratoId('');
+      await imprimirCarnes(win, `id=${encodeURIComponent(id)}`);
     } catch (err) {
+      win?.close();
       toast(err.message, { kind: 'danger' });
     } finally {
       setSalvando(false);
@@ -59,21 +67,25 @@ export default function CarnesHome() {
   };
 
   const [planoLote, setPlanoLote] = useState('');
-  const [competenciaLote, setCompetenciaLote] = useState('2026-09');
+  const [competenciaLote, setCompetenciaLote] = useState(todayISO().slice(0, 7));
   const [gerandoLote, setGerandoLote] = useState(false);
 
   const gerarLote = async () => {
     if (gerandoLote) return;
+    const win = abrirJanelaCarne();
     setGerandoLote(true);
     try {
-      const { total } = await apiFetch('/carnes/lote.php', {
+      const { total, lote: codigoLote } = await apiFetch('/carnes/lote.php', {
         method: 'POST',
         body: { competenciaInicial: competenciaLote, parcelas: 12, planoId: planoLote || null },
       });
-      toast(`${total} carnês gerados em lote e adicionados ao histórico.`);
+      toast(`${total} carnês gerados em lote.`);
       reloadCarnes();
+      reloadContratos();
       setLote(false);
+      await imprimirCarnes(win, `lote=${encodeURIComponent(codigoLote)}`);
     } catch (err) {
+      win?.close();
       toast(err.message, { kind: 'danger' });
     } finally {
       setGerandoLote(false);
@@ -85,7 +97,7 @@ export default function CarnesHome() {
       <PageHeader
         crumbs={[{ label: 'Início', to: '/' }, { label: 'Carnês' }]}
         title="Gerador de Carnês"
-        subtitle="Carnês de pagamento gerados em segundos, com identidade visual da Canaã e envio automático por e-mail."
+        subtitle="Carnês de pagamento impressos em A4 (via do cliente e via da empresa). As parcelas do contrato são criadas ao gerar o primeiro carnê."
         actions={<Button variant="secondary" icon="users" onClick={() => setLote(true)}>Gerar em lote</Button>}
       />
 
@@ -107,24 +119,18 @@ export default function CarnesHome() {
             <Select label="Período" value={periodo} onChange={(e) => setPeriodo(e.target.value)} options={PERIODOS.map((p) => p.label)} />
             <Input label="Primeira competência" type="month" value={competencia} onChange={(e) => setCompetencia(e.target.value)} />
           </div>
-          <Checkbox label="Enviar automaticamente por e-mail ao cliente" defaultChecked />
           <div className="row" style={{ gap: 'var(--space-3)', marginTop: 'var(--space-3)' }}>
-            <Button variant="secondary" disabled={!contratoId} onClick={() => setPreview({
-              id: 'Pré-visualização', clienteNome: clienteById(contratos.find((c) => c.id === contratoId)?.clienteId)?.nome,
-              contratoId, parcelas: parcelasSelecionadas, valorParcela: planos.find((p) => p.id === contratos.find((c) => c.id === contratoId)?.planoId)?.valorMensal || 0,
-              competenciaInicial: periodo,
-            })}>Pré-visualizar</Button>
-            <Button variant="primary" icon="receipt" disabled={!pronto} loading={salvando} onClick={gerarCarne}>Gerar e enviar</Button>
+            <Button variant="primary" icon="receipt" disabled={!pronto} loading={salvando} onClick={gerarCarne}>Gerar e imprimir</Button>
           </div>
         </Card>
       )}
 
       {tab === 'historico' && (
-        <Card>
+        <Card title="Clique em um carnê para reimprimir">
           <DataTable
             rows={carnes}
             searchKeys={['id', 'clienteNome', 'contratoId', 'lote']}
-            onRowClick={(r) => setPreview(r)}
+            onRowClick={reimprimir}
             pageSize={12}
             columns={[
               { key: 'id', header: 'Carnê', sortable: true },
@@ -139,41 +145,11 @@ export default function CarnesHome() {
         </Card>
       )}
 
-      {preview && (
-        <Modal title={`Carnê ${preview.id} — pré-visualização`} wide onClose={() => setPreview(null)}
-          footer={<>
-            <Button size="sm" variant="secondary" onClick={() => setPreview(null)}>Fechar</Button>
-            <Button size="sm" variant="primary" icon="print" onClick={() => window.print()}>Imprimir</Button>
-          </>}>
-          <PrintDocument kind="Carnê de pagamento" numero={preview.id}>
-            <h2>{preview.clienteNome}</h2>
-            <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)' }}>
-              Contrato {preview.contratoId} · {preview.parcelas} parcelas de {money(preview.valorParcela)} · a partir de {preview.competenciaInicial}
-            </p>
-            {[0, 1, 2].map((i) => (
-              <div key={i} style={{ borderTop: '1px dashed var(--color-border-strong)', paddingTop: 'var(--space-3)', marginTop: 'var(--space-3)' }}>
-                <div className="row between">
-                  <strong>Parcela {i + 1}/{preview.parcelas}</strong>
-                  <span className="num">{money(preview.valorParcela)}</span>
-                </div>
-                <div className="pd-barcode" />
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
-                  Linha digitável: 34191.79001 01043.510047 91020.150008 5 9911000001{(preview.valorParcela * 100).toFixed(0)}
-                </div>
-              </div>
-            ))}
-            <p style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)', marginTop: 'var(--space-4)' }}>
-              …demais parcelas no PDF completo. QR Code Pix disponível em cada boleto.
-            </p>
-          </PrintDocument>
-        </Modal>
-      )}
-
       {lote && (
         <Modal title="Gerar carnês em lote" onClose={() => setLote(false)}
           footer={<>
             <Button size="sm" variant="secondary" onClick={() => setLote(false)}>Cancelar</Button>
-            <Button size="sm" variant="primary" loading={gerandoLote} onClick={gerarLote}>Gerar lote</Button>
+            <Button size="sm" variant="primary" loading={gerandoLote} onClick={gerarLote}>Gerar e imprimir lote</Button>
           </>}>
           <div className="field-grid">
             <Select label="Filtro de contratos" value={planoLote} onChange={(e) => setPlanoLote(e.target.value)}>
@@ -182,7 +158,6 @@ export default function CarnesHome() {
             </Select>
             <Input label="Primeira competência" type="month" value={competenciaLote} onChange={(e) => setCompetenciaLote(e.target.value)} />
           </div>
-          <Checkbox label="Enviar por e-mail ao concluir a geração" defaultChecked />
         </Modal>
       )}
     </>

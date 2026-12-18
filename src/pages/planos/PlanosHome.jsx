@@ -105,7 +105,7 @@ export default function PlanosHome() {
                 Carência {p.carenciaDias} dias
               </p>
               <div className="row" style={{ gap: 'var(--space-2)' }}>
-                {p.coberturas.map((c) => <Tag key={c}>{c}</Tag>)}
+                {(Array.isArray(p.coberturas) ? p.coberturas : []).map((c) => <Tag key={c}>{c}</Tag>)}
               </div>
             </Card>
           ))}

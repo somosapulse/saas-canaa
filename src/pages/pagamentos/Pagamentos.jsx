@@ -176,7 +176,10 @@ export default function Pagamentos() {
               )}
             </div>
 
-            {contratoBaixa && (
+            {contratoBaixa && parcelas.length === 0 && (
+              <Alert variant="warning">Este contrato ainda não tem parcelas — elas são criadas ao gerar o carnê (menu Carnês).</Alert>
+            )}
+            {contratoBaixa && parcelas.length > 0 && (
               <Select label="Parcela" value={parcelaId} onChange={(e) => selecionarParcela(e.target.value)}>
                 <option value="">Selecione a parcela…</option>
                 {parcelas.filter((p) => p.status !== 'Pago').map((p) => (

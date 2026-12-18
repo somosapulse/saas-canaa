@@ -44,7 +44,7 @@ export default function ContratarModal({ clienteId = '', onClose, onSaved }) {
     try {
       await apiFetch('/contratos/index.php', { method: 'POST', body: form });
       reloadContratosCache();
-      toast('Plano contratado — 12 parcelas recorrentes geradas automaticamente.');
+      toast('Plano contratado. As parcelas são geradas quando o carnê for gerado.');
       onSaved?.();
       onClose();
     } catch (err) {
@@ -74,14 +74,14 @@ export default function ContratarModal({ clienteId = '', onClose, onSaved }) {
         <>
           <Button size="sm" variant="secondary" type="button" onClick={onClose}>Cancelar</Button>
           <Button size="sm" variant="primary" onClick={submit} disabled={!form.clienteId || !form.planoId} loading={salvando}>
-            Contratar e gerar parcelas
+            Contratar plano
           </Button>
         </>
       }
     >
       <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
         <p style={{ fontSize: 'var(--text-sm)', color: 'var(--color-text-secondary)', margin: 0 }}>
-          Ao confirmar, o sistema gera as parcelas mensais recorrentes conforme a vigência e prepara o carnê.
+          Ao confirmar, o contrato é criado. As parcelas mensais só passam a existir quando o carnê é gerado (menu Carnês).
         </p>
         <FieldRow>
           <Select label="Cliente" value={form.clienteId} onChange={set('clienteId')} required>
@@ -109,7 +109,7 @@ export default function ContratarModal({ clienteId = '', onClose, onSaved }) {
                 Carência {plano.carenciaDias} dias · até {plano.limiteDependentes} dependentes
               </span>
             </div>
-            {plano.coberturas?.length > 0 && (
+            {Array.isArray(plano.coberturas) && plano.coberturas.length > 0 && (
               <div className="row" style={{ gap: 'var(--space-2)', marginTop: 'var(--space-3)' }}>
                 {plano.coberturas.map((c) => <Tag key={c}>{c}</Tag>)}
               </div>
@@ -122,7 +122,7 @@ export default function ContratarModal({ clienteId = '', onClose, onSaved }) {
         </Alert>
 
         <div>
-          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, marginBottom: 'var(--space-2)' }}>Prévia das 12 primeiras parcelas</div>
+          <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, marginBottom: 'var(--space-2)' }}>Previsão das parcelas (criadas ao gerar o carnê)</div>
           <div className="row" style={{ gap: 'var(--space-2)' }}>
             {parcelasPreview.map((d, i) => (
               <span key={i} className="tag-chip">{i + 1}ª · {d} · {money(plano?.valorMensal)}</span>

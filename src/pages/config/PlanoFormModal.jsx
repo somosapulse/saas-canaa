@@ -17,7 +17,7 @@ export default function PlanoFormModal({ plano, onClose, onSaved }) {
       valorMensal: numberToMoneyInput(plano.valorMensal),
       carenciaDias: String(plano.carenciaDias),
       limiteDependentes: String(plano.limiteDependentes),
-      coberturas: plano.coberturas || [],
+      coberturas: Array.isArray(plano.coberturas) ? plano.coberturas : [],
     } : { ...vazio }
   ));
   const { toast } = useToast();

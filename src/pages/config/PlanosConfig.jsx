@@ -35,12 +35,15 @@ export default function PlanosConfig() {
               { key: 'valorMensal', header: 'Mensalidade', align: 'right', sortable: true, render: (r) => money(r.valorMensal) },
               { key: 'carenciaDias', header: 'Carência', align: 'right', render: (r) => `${r.carenciaDias} dias` },
               { key: 'limiteDependentes', header: 'Dependentes', align: 'right' },
-              { key: 'coberturas', header: 'Coberturas', render: (r) => (
-                <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-                  {(r.coberturas || []).slice(0, 3).map((c) => <Tag key={c}>{c}</Tag>)}
-                  {(r.coberturas || []).length > 3 && <Tag>+{r.coberturas.length - 3}</Tag>}
-                </div>
-              ) },
+              { key: 'coberturas', header: 'Coberturas', render: (r) => {
+                const cob = Array.isArray(r.coberturas) ? r.coberturas : [];
+                return (
+                  <div className="row" style={{ gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+                    {cob.slice(0, 3).map((c) => <Tag key={c}>{c}</Tag>)}
+                    {cob.length > 3 && <Tag>+{cob.length - 3}</Tag>}
+                  </div>
+                );
+              } },
             ]}
           />
         )}

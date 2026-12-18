@@ -20,7 +20,10 @@ if ($method === 'GET') {
         'carenciaDias' => (int) $plano['carencia_dias'],
         'limiteDependentes' => (int) $plano['limite_dependentes'],
         'reajuste' => $plano['reajuste'],
-        'coberturas' => $plano['coberturas'] ? json_decode($plano['coberturas']) : [],
+        'coberturas' => (function ($raw) {
+            $c = $raw ? json_decode($raw, true) : [];
+            return is_array($c) ? array_values(array_filter($c, 'is_string')) : [];
+        })($plano['coberturas']),
     ]);
 }
 

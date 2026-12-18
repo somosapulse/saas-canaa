@@ -70,7 +70,7 @@ if ($method === 'POST') {
         )->execute([
             $codigo, $nome, $cpf,
             $body['rg'] ?? null,
-            $body['nascimento'] ?: null,
+            ($body['nascimento'] ?? '') ?: null,
             only_digits($body['telefone'] ?? '') ?: null,
             $body['email'] ?? null,
             $body['status'] ?? 'Ativo',
@@ -91,7 +91,7 @@ if ($method === 'POST') {
                 $dep['rg'] ?? null,
                 only_digits($dep['telefone'] ?? '') ?: null,
                 $dep['parentesco'] ?? null,
-                $dep['nascimento'] ?: null,
+                ($dep['nascimento'] ?? '') ?: null,
             ]);
         }
 

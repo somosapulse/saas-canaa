@@ -36,7 +36,7 @@ export function guiasPorParceiro(guias) {
   return Object.values(map).sort((a, b) => b.total - a.total);
 }
 
-// Contratos ativos cuja última parcela gerada (das 12 criadas junto com o contrato) vence nos
+// Contratos ativos cuja última parcela gerada (as 12 criadas ao gerar o carnê; contratos sem carnê não entram) vence nos
 // próximos 30 dias — sinal real de que o ciclo de cobrança está terminando, já que o sistema não
 // tem (ainda) nenhum job de renovação automática. Substitui o texto fixo que existia aqui antes.
 function contratosARenovar(contratos) {

@@ -44,8 +44,21 @@ redireciona para lá.
   usados tanto pelas páginas "donas" desses módulos quanto por outras telas que só precisam ler
   cliente/parceiro/plano/contrato por id (ex.: um seletor de cliente dentro de um formulário de
   outro módulo).
-- Contratos geram 12 parcelas reais na criação (não são mais calculadas na hora como no mock);
-  o status "Vencido" é calculado na leitura a partir do vencimento, não gravado no banco.
+- Contratos NÃO geram parcelas ao serem criados. As 12 parcelas reais (`contrato_parcelas`) nascem
+  quando o carnê do contrato é gerado (`server/carnes/index.php` ou `lote.php`, na mesma transação
+  do registro do carnê, só se o contrato ainda não tiver parcelas; helper `garantir_parcelas()` em
+  `_bootstrap.php`). Um contrato recém-criado, portanto, tem 0 parcelas — as telas tratam isso com
+  estado vazio. O status "Vencido" é calculado na leitura a partir do vencimento, não gravado no banco.
+- Carnê impresso (`src/lib/carnePrint.js`): página HTML A4 aberta via `window.print()`, 2 colunas x 4
+  linhas, cada parcela duas vezes lado a lado (via do cliente e via da empresa), com código de barras
+  Code 128-B em SVG (`src/lib/code128.js`, com autoverificação) do número único da parcela. Os dados
+  vêm de `GET /api/carnes/impressao.php?id=…|lote=…`. A linha "Cta Dep" vem do parâmetro "Conta para
+  depósito (Cta Dep) do carnê" (Configurações → Parâmetros); vazio = linha omitida.
+- `server/scripts/limpeza_dados.sql` (nunca executado automaticamente; exige backup antes) apaga
+  carnês, parcelas, pagamentos, óbitos/guias e todo o cadastro/estoque/vendas de equipamentos e
+  serviços, preservando clientes, dependentes, contratos, planos, parceiros, usuários, unidades e
+  parâmetros. `server/scripts/diagnostico_dependentes.sql` é só leitura: ajuda a descobrir dependentes
+  que foram carregados como clientes.
 - Baixa manual (`server/pagamentos/index.php`) marca a parcela como `Pago` e grava um registro
   de pagamento real, numa transação; uma parcela já paga não pode receber baixa de novo (erro
   409). Até a Fase 13, a tela de Pagamentos misturava essas baixas reais com uma lista mockada de
@@ -79,8 +92,8 @@ redireciona para lá.
   estornar é uma ação do usuário interno, escondida quando o perfil ativo é "Parceiro comercial".
   `ip` e `usuarioPortal` de cada baixa são dados reais (IP da requisição, nome do usuário interno
   autenticado — sem login de parceiro, não há como capturar o usuário do portal de verdade).
-  Carnê individual e em lote gravam de verdade e decrementam nada (não afeta parcelas reais); o
-  envio por e-mail continua sem efeito real (`enviadoEm` sempre nulo), mesmo raciocínio do envio
+  Carnê individual e em lote gravam de verdade e, se o contrato ainda não tem parcelas, criam as 12
+  parcelas na mesma transação (e abrem a impressão A4); o envio por e-mail continua sem efeito real (`enviadoEm` sempre nulo), mesmo raciocínio do envio
   de Nota Fiscal.
 - Óbito calcula a "cobertura" (plano ativo, carência cumprida, beneficiário incluído,
   adimplência) no servidor, a partir dos dados reais de contrato/parcelas no momento do
@@ -232,8 +245,11 @@ Parceiro comercial) altera o menu e o conteúdo — o perfil Parceiro enxerga ap
 - CPF, CNPJ, RG, CEP, telefone e valores em R$ têm máscara de digitação (`src/lib/masks.js`).
   O CEP busca o endereço via ViaCEP: rua/bairro/cidade/UF ficam bloqueados enquanto a busca
   é bem-sucedida e destravam para preenchimento manual só se o CEP não for encontrado.
+- Detalhe do cliente (`ClienteDetail`) tem as abas Visão geral, Dependentes, Planos e pagamento, Atendimentos,
+  Equipamentos, Notas fiscais e Histórico, todas alimentadas por `server/clientes/detail.php`; dependentes
+  de um cliente já existente são incluídos/removidos por `server/clientes/dependentes.php`.
 - Cadastro de cliente é um assistente de 3 pop-ups (titular → dependentes → contrato); titular,
-  dependentes e, se um plano for escolhido na etapa 1, o contrato (com as 12 parcelas) são
+  dependentes e, se um plano for escolhido na etapa 1, o contrato são
   todos gravados no banco ao concluir — a etapa 3 mostra o aviso de "modelo de contrato ainda
   não cadastrado" só porque não existe modelo de PDF definido, não porque falte persistência.
 - Registrar óbito é um assistente de 4 pop-ups (tipo/falecido → serviços → nota de

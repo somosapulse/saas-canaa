@@ -494,7 +494,8 @@ INSERT IGNORE INTO parametros (chave, valor) VALUES
 ('Reajuste anual padrão dos planos', 'IPCA acumulado 12 meses'),
 ('Expiração de sessão', '30 minutos de inatividade'),
 ('2FA obrigatório', 'Perfis Administrador e Financeiro'),
-('Retenção de backups', '7 diários · 4 semanais · 12 mensais');
+('Retenção de backups', '7 diários · 4 semanais · 12 mensais'),
+('Conta para depósito (Cta Dep) do carnê', '');
 
 CREATE TABLE IF NOT EXISTS auditoria (
   id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

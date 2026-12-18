@@ -80,23 +80,8 @@ if ($method === 'POST') {
             'INSERT INTO contratos (codigo, cliente_id, plano_id, inicio, dia_vencimento, forma_pagamento, vendedor_usuario_id, situacao)
              VALUES (?, ?, ?, ?, ?, ?, ?, \'Ativo\')'
         )->execute([$codigo, $clienteId, $planoRow['id'], $inicio, $diaVencimento, $formaPagamento, $vendedorId]);
-        $contratoId = (int) $pdo->lastInsertId();
 
-        // Gera as 12 parcelas mensais recorrentes a partir do mês de início.
-        [$ano, $mes] = array_map('intval', explode('-', substr($inicio, 0, 7)));
-        $insertParcela = $pdo->prepare(
-            'INSERT INTO contrato_parcelas (contrato_id, numero, competencia, vencimento, valor) VALUES (?, ?, ?, ?, ?)'
-        );
-        for ($i = 0; $i < 12; $i++) {
-            $mesAtual = $mes + $i;
-            $anoAtual = $ano + intdiv($mesAtual - 1, 12);
-            $mesAtual = (($mesAtual - 1) % 12) + 1;
-            $competencia = sprintf('%04d-%02d-01', $anoAtual, $mesAtual);
-            $ultimoDiaDoMes = (int) date('t', strtotime($competencia));
-            $diaVencReal = min($diaVencimento, $ultimoDiaDoMes);
-            $vencimento = sprintf('%04d-%02d-%02d', $anoAtual, $mesAtual, $diaVencReal);
-            $insertParcela->execute([$contratoId, $i + 1, $competencia, $vencimento, $planoRow['valor_mensal']]);
-        }
+        // As parcelas não nascem aqui: são geradas junto com o carnê (server/carnes).
 
         $pdo->commit();
     } catch (Throwable $e) {

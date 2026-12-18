@@ -36,12 +36,12 @@ if ($method === 'POST') {
     $competencia = $body['competenciaInicial'] ?? '';
     $parcelas = isset($body['parcelas']) ? (int) $body['parcelas'] : 0;
 
-    if ($contratoCodigo === '' || $competencia === '' || !in_array($parcelas, [3, 6, 12], true)) {
+    if ($contratoCodigo === '' || !preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $competencia) || !in_array($parcelas, [3, 6, 12], true)) {
         json_error('Dados do carnê incompletos.', 400);
     }
 
     $contrato = $pdo->prepare(
-        'SELECT ct.id, cl.nome AS cliente_nome, pp.valor_mensal
+        'SELECT ct.id, ct.dia_vencimento, cl.nome AS cliente_nome, pp.valor_mensal
          FROM contratos ct
          JOIN clientes cl ON cl.id = ct.cliente_id
          JOIN planos_produto pp ON pp.id = ct.plano_id
@@ -53,6 +53,8 @@ if ($method === 'POST') {
 
     $pdo->beginTransaction();
     try {
+        // Primeiro carnê do contrato: é aqui que as 12 parcelas passam a existir.
+        garantir_parcelas($pdo, (int) $contratoRow['id'], $competencia, (int) $contratoRow['dia_vencimento'], $contratoRow['valor_mensal']);
         $codigo = gerar_codigo($pdo, 'carnes', 'CAR-2026', 4, 1001);
         $pdo->prepare(
             'INSERT INTO carnes (codigo, contrato_id, cliente_nome, competencia_inicial, parcelas,

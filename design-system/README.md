@@ -34,7 +34,7 @@ Fonte única: **Plus Jakarta Sans**, do logo aos rótulos de tabela — hierarqu
 
 ## Componentes-chave (como na referência)
 
-- **Sidebar dupla**: trilho de ícones (`--color-nav-rail-*`, mais escuro) + painel de labels (`--color-nav-panel-*`, mais claro), item ativo em pílula branca.
+- **Sidebar única**: recolhida só com ícones (64px), expande ao passar o mouse (240px) sobre o conteúdo mostrando grupos e rótulos (`--color-nav-rail-*`), item ativo em pílula branca.
 - **Cards**: fundo branco, `--radius-lg` (24px), `--shadow-sm`/`--shadow-md`.
 - **Badges de status**: pílula com ponto colorido, cores semânticas (`success`/`warning`/`danger`/`info`), nunca a cor de acento da marca.
 - **Botão de ação flutuante (FAB)**: círculo `--color-accent`, `--shadow-lg`, canto inferior direito.

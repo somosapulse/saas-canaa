@@ -34,7 +34,7 @@ export default function ContratoDetail() {
   if (erro || !ct) return <EmptyState icon="shield" title="Contrato não encontrado" action={<Button to="/planos">Voltar</Button>} />;
 
   const plano = planoById(ct.planoId);
-  const parcelas = ct.parcelas;
+  const parcelas = ct.parcelas || [];
   const pagas = parcelas.filter((p) => p.status === 'Pago').length;
   const emAberto = parcelas.filter((p) => p.status === 'Vencido' || p.status === 'Em aberto');
   const divida = emAberto.reduce((s, p) => s + p.valor, 0);
@@ -73,18 +73,23 @@ export default function ContratoDetail() {
         </Card>
         <Card title="Situação financeira">
           <DefList items={[
-            { label: 'Parcelas pagas (12 meses)', value: `${pagas} de 12` },
+            { label: 'Parcelas pagas', value: `${pagas} de ${parcelas.length}` },
             { label: 'Parcelas em aberto', value: emAberto.length },
             { label: 'Dívida atual', value: money(divida) },
             { label: 'Coberturas', value: '' },
           ]} />
           <div className="row" style={{ gap: 'var(--space-2)', marginTop: 'var(--space-2)' }}>
-            {plano?.coberturas.map((c) => <Tag key={c}>{c}</Tag>)}
+            {(plano?.coberturas || []).map((c) => <Tag key={c}>{c}</Tag>)}
           </div>
         </Card>
       </div>
 
       <Card title="Parcelas recorrentes">
+        {parcelas.length === 0 ? (
+          <EmptyState icon="receipt" title="Nenhuma parcela gerada ainda" action={<Button to="/carnes">Gerar carnê</Button>}>
+            As parcelas deste contrato são criadas quando o carnê é gerado.
+          </EmptyState>
+        ) : (
         <DataTable
           searchable={false}
           pageSize={12}
@@ -98,6 +103,7 @@ export default function ContratoDetail() {
             { key: 'status', header: 'Status', render: (r) => <Badge variant={statusVariant(r.status)}>{r.status}</Badge> },
           ]}
         />
+        )}
       </Card>
 
       <Card title="Carnês gerados">

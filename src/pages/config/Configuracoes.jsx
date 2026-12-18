@@ -121,7 +121,8 @@ export default function Configuracoes() {
       {tab === 'parametros' && (
         <Card title="Parâmetros de negócio">
           <Alert variant="info" title="Valores informativos">
-            Estes parâmetros ficam salvos de verdade, mas hoje nenhum deles é lido automaticamente
+            Estes parâmetros ficam salvos de verdade, mas hoje nenhum deles (exceto "Conta para
+            depósito (Cta Dep) do carnê", impressa em cada parcela do carnê) é lido automaticamente
             pelo sistema — editar um valor aqui não muda o comportamento real (ex.: expiração de
             sessão, limite de aprovação de baixa). Servem como referência documentada da política
             atual até que o código passe a consultá-los.
@@ -223,6 +224,9 @@ function EditPerfilModal({ perfil, onClose, onSaved }) {
   );
 }
 
+// Único parâmetro lido pelo sistema (carnê impresso); pode ficar vazio — aí a linha "Cta Dep" some.
+const CHAVE_CTA_DEP = 'Conta para depósito (Cta Dep) do carnê';
+
 function EditParametroModal({ parametro, onClose, onSaved }) {
   const { toast } = useToast();
   const [valor, setValor] = useState(parametro.valor);
@@ -230,7 +234,7 @@ function EditParametroModal({ parametro, onClose, onSaved }) {
 
   const submit = async (e) => {
     e.preventDefault();
-    if (salvando || !valor.trim()) return;
+    if (salvando || (!valor.trim() && parametro.chave !== CHAVE_CTA_DEP)) return;
     setSalvando(true);
     try {
       await apiFetch(`/config/parametros.php?chave=${encodeURIComponent(parametro.chave)}`, { method: 'PATCH', body: { valor } });
@@ -255,7 +259,7 @@ function EditParametroModal({ parametro, onClose, onSaved }) {
       )}
     >
       <form id="parametro-form" onSubmit={submit}>
-        <Input label="Valor" value={valor} onChange={(e) => setValor(e.target.value)} required />
+        <Input label="Valor" value={valor} onChange={(e) => setValor(e.target.value)} required={parametro.chave !== CHAVE_CTA_DEP} />
       </form>
     </Modal>
   );

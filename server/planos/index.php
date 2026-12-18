@@ -5,6 +5,12 @@ require __DIR__ . '/../_bootstrap.php';
 require_auth($pdo);
 $method = $_SERVER['REQUEST_METHOD'];
 
+// Coberturas legadas/inválidas (texto, null, objeto) viram lista vazia — nunca quebram o frontend.
+function coberturas_lista($raw): array {
+    $c = $raw ? json_decode($raw, true) : [];
+    return is_array($c) ? array_values(array_filter($c, 'is_string')) : [];
+}
+
 function formatar_plano(array $p): array {
     return [
         'id' => $p['codigo'],
@@ -13,7 +19,7 @@ function formatar_plano(array $p): array {
         'carenciaDias' => (int) $p['carencia_dias'],
         'limiteDependentes' => (int) $p['limite_dependentes'],
         'reajuste' => $p['reajuste'],
-        'coberturas' => $p['coberturas'] ? json_decode($p['coberturas']) : [],
+        'coberturas' => coberturas_lista($p['coberturas']),
     ];
 }
 

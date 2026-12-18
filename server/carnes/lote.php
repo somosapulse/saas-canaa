@@ -10,11 +10,11 @@ $competencia = $body['competenciaInicial'] ?? '';
 $parcelas = isset($body['parcelas']) ? (int) $body['parcelas'] : 0;
 $planoCodigo = trim($body['planoId'] ?? '');
 
-if ($competencia === '' || !in_array($parcelas, [3, 6, 12], true)) {
+if (!preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $competencia) || !in_array($parcelas, [3, 6, 12], true)) {
     json_error('Dados do lote incompletos.', 400);
 }
 
-$sql = "SELECT ct.id, cl.nome AS cliente_nome, pp.valor_mensal
+$sql = "SELECT ct.id, ct.dia_vencimento, cl.nome AS cliente_nome, pp.valor_mensal
         FROM contratos ct
         JOIN clientes cl ON cl.id = ct.cliente_id
         JOIN planos_produto pp ON pp.id = ct.plano_id
@@ -38,6 +38,7 @@ try {
          VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     );
     foreach ($contratos as $c) {
+        garantir_parcelas($pdo, (int) $c['id'], $competencia, (int) $c['dia_vencimento'], $c['valor_mensal']);
         $codigo = gerar_codigo($pdo, 'carnes', 'CAR-2026', 4, 1001);
         $ins->execute([
             $codigo, $c['id'], $c['cliente_nome'], $competencia . '-01',

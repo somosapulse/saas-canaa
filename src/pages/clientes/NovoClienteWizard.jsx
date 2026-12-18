@@ -10,7 +10,7 @@ import { maskCPF, maskRG, maskPhone, isValidEmail } from '../../lib/masks.js';
 const PARENTESCOS = ['Cônjuge', 'Filho(a)', 'Mãe', 'Pai', 'Irmão(ã)', 'Neto(a)', 'Outro'];
 const STEPS = ['Dados do titular', 'Dependentes', 'Contrato'];
 
-const dependenteVazio = () => ({ nome: '', cpf: '', rg: '', telefone: '', parentesco: PARENTESCOS[0] });
+const dependenteVazio = () => ({ nome: '', cpf: '', rg: '', telefone: '', nascimento: '', parentesco: PARENTESCOS[0] });
 
 // Pop-up de cadastro de novo cliente em 3 etapas: titular, dependentes e contrato.
 export default function NovoClienteWizard({ existentes = [], initial, onClose, onCreated }) {
@@ -142,7 +142,7 @@ export default function NovoClienteWizard({ existentes = [], initial, onClose, o
             {planoEscolhido && (
               <Alert variant="info">
                 {planoEscolhido.nome} · {money(planoEscolhido.valorMensal)}/mês · carência {planoEscolhido.carenciaDias} dias ·
-                até {planoEscolhido.limiteDependentes} dependentes. As 12 parcelas são geradas ao salvar.
+                até {planoEscolhido.limiteDependentes} dependentes. As parcelas são geradas quando o carnê for gerado.
               </Alert>
             )}
           </div>
@@ -193,6 +193,7 @@ export default function NovoClienteWizard({ existentes = [], initial, onClose, o
                 <Input label="CPF" value={d.cpf} onChange={(e) => setDependente(i, 'cpf', maskCPF(e.target.value))} placeholder="000.000.000-00" />
                 <Input label="RG" value={d.rg} onChange={(e) => setDependente(i, 'rg', maskRG(e.target.value))} placeholder="00.000.000-0" />
                 <Input label="Telefone" value={d.telefone} onChange={(e) => setDependente(i, 'telefone', maskPhone(e.target.value))} placeholder="(00) 00000-0000" />
+                <Input label="Data de nascimento" type="date" value={d.nascimento} onChange={(e) => setDependente(i, 'nascimento', e.target.value)} />
                 <Select label="Parentesco" value={d.parentesco} onChange={(e) => setDependente(i, 'parentesco', e.target.value)} options={PARENTESCOS} />
               </FieldRow>
             </Card>
