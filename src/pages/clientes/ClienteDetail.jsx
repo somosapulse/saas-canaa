@@ -166,31 +166,21 @@ export default function ClienteDetail() {
       <Tabs tabs={TABS} active={tab} onChange={setTab} />
 
       {tab === 'geral' && (
-        <>
-          <Card title="Dados do titular">
-            <DefList
-              items={[
-                { label: 'Nome', value: cliente.nome },
-                { label: 'CPF', value: cpf(cliente.cpf) },
-                { label: 'RG', value: cliente.rg },
-                { label: 'Nascimento', value: date(cliente.nascimento) },
-                { label: 'Telefone', value: phone(cliente.telefone) },
-                { label: 'E-mail', value: cliente.email },
-                { label: 'Endereço', value: [[end.logradouro, end.numero].filter(Boolean).join(', '), end.bairro].filter(Boolean).join(' — ') || '—' },
-                { label: 'Cidade/UF', value: [end.cidade, end.uf].filter(Boolean).join('/') || '—' },
-                { label: 'CEP', value: end.cep || '—' },
-              ]}
-            />
-          </Card>
-
-          <Card title="Documentos anexados">
-            <div className="row" style={{ gap: 'var(--space-3)' }}>
-              {['RG (frente e verso).pdf', 'Contrato assinado.pdf', 'Comprovante de residência.pdf'].map((doc) => (
-                <span key={doc} className="tag-chip"><Icon name="doc" size={13} /> {doc}</span>
-              ))}
-            </div>
-          </Card>
-        </>
+        <Card title="Dados do titular">
+          <DefList
+            items={[
+              { label: 'Nome', value: cliente.nome },
+              { label: 'CPF', value: cpf(cliente.cpf) },
+              { label: 'RG', value: cliente.rg },
+              { label: 'Nascimento', value: date(cliente.nascimento) },
+              { label: 'Telefone', value: phone(cliente.telefone) },
+              { label: 'E-mail', value: cliente.email },
+              { label: 'Endereço', value: [[end.logradouro, end.numero].filter(Boolean).join(', '), end.bairro].filter(Boolean).join(' — ') || '—' },
+              { label: 'Cidade/UF', value: [end.cidade, end.uf].filter(Boolean).join('/') || '—' },
+              { label: 'CEP', value: end.cep || '—' },
+            ]}
+          />
+        </Card>
       )}
 
       {tab === 'dependentes' && (
