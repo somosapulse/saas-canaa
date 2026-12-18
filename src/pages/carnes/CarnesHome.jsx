@@ -33,6 +33,13 @@ export default function CarnesHome() {
   const enviados = carnes.filter((c) => c.enviadoEm).length;
 
   const [contratoId, setContratoId] = useState('');
+  const [buscaContrato, setBuscaContrato] = useState('');
+  // Texto de cada opção da busca: "Nome do titular — CTR-…"; escolher uma opção define o contrato.
+  const rotuloContrato = (c) => `${clienteById(c.clienteId)?.nome || 'Cliente não encontrado'} — ${c.id}`;
+  const escolherContrato = (texto) => {
+    setBuscaContrato(texto);
+    setContratoId(contratosAtivos.find((c) => rotuloContrato(c) === texto)?.id || '');
+  };
   const [periodo, setPeriodo] = useState(PERIODOS[0].label);
   const [competencia, setCompetencia] = useState(todayISO().slice(0, 7));
   const [salvando, setSalvando] = useState(false);
@@ -56,7 +63,7 @@ export default function CarnesHome() {
       toast(`Carnê ${id} gerado.`);
       reloadCarnes();
       reloadContratos();
-      setContratoId('');
+      escolherContrato('');
       await imprimirCarnes(win, `id=${encodeURIComponent(id)}`);
     } catch (err) {
       win?.close();
@@ -112,10 +119,19 @@ export default function CarnesHome() {
       {tab === 'gerar' && (
         <Card title="Gerar carnê individual">
           <div className="field-grid">
-            <Select label="Contrato" value={contratoId} onChange={(e) => setContratoId(e.target.value)}>
-              <option value="">Selecione um contrato…</option>
-              {contratosAtivos.map((c) => <option key={c.id} value={c.id}>{c.id} — {clienteById(c.clienteId)?.nome}</option>)}
-            </Select>
+            <Input
+              label="Contrato"
+              list="carne-contratos"
+              icon="search"
+              placeholder="Digite o nome do titular ou o nº do contrato…"
+              value={buscaContrato}
+              onChange={(e) => escolherContrato(e.target.value)}
+              autoComplete="off"
+              hint={buscaContrato && !contratoId ? 'Escolha um contrato da lista.' : undefined}
+            />
+            <datalist id="carne-contratos">
+              {contratosAtivos.map((c) => <option key={c.id} value={rotuloContrato(c)} />)}
+            </datalist>
             <Select label="Período" value={periodo} onChange={(e) => setPeriodo(e.target.value)} options={PERIODOS.map((p) => p.label)} />
             <Input label="Primeira competência" type="month" value={competencia} onChange={(e) => setCompetencia(e.target.value)} />
           </div>
